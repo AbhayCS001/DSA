@@ -1,0 +1,138 @@
+#include <stdio.h>
+#include <string.h>
+
+#define MAX_MSG   100
+#define MAX_LEN   200
+
+char commandQ[MAX_MSG][MAX_LEN];
+char debugQ[MAX_MSG][MAX_LEN];
+char outputQ[MAX_MSG][MAX_LEN];
+int cmdFront = 0, cmdRear = 0;
+int dbgFront = 0, dbgRear = 0;
+int outFront = 0, outRear = 0;
+
+int isEmpty(int front, int rear) {
+    return front == rear;
+}
+
+int isFull(int rear) {
+    return rear == MAX_MSG;
+}
+
+void enqueue(char q[][MAX_LEN], int *rear, const char *msg) {
+    if (isFull(*rear)) {
+        printf("Queue full, cannot add more messages.\n");
+        return;
+    }
+    strcpy(q[*rear], msg);
+    (*rear)++;
+}
+
+void dequeue(char q[][MAX_LEN], int *front, int rear, const char *name) {
+    if (isEmpty(*front, rear)) {
+        printf("%s Queue is empty.\n", name);
+        return;
+    }
+    printf("%s: %s\n", name, q[*front]);
+    (*front)++;
+}
+
+void printQueue(char q[][MAX_LEN], int front, int rear, const char *name) {
+    printf("\n%s Queue:\n", name);
+    if (isEmpty(front, rear)) {
+        printf("Empty\n");
+        return;
+    }
+    for (int i = front; i < rear; i++) {
+        printf("%d. %s\n", i - front + 1, q[i]);
+    }
+}
+
+void processFile() {
+    FILE *fp = fopen("messages.txt", "r");
+    if (!fp) {
+        printf("Could not open messages.txt\n");
+        return;
+    }
+    char line[MAX_LEN];
+
+    while (fgets(line, sizeof(line), fp)) {
+        line[strcspn(line, "\n")] = '\0';
+
+        if (strstr(line, "cmd"))
+            enqueue(commandQ, &cmdRear, line);
+        if (strstr(line, "Debug"))
+            enqueue(debugQ, &dbgRear, line);
+        if (strstr(line, "Output"))
+            enqueue(outputQ, &outRear, line);
+    }
+    fclose(fp);
+}
+
+int main() {
+    processFile();
+
+    int choice;
+    char msg[MAX_LEN];
+
+    while (1) {
+        printf("\n--- Message Moderation System ---\n");
+        printf("1. See the Command Queue\n");
+        printf("2. See the Debug Queue\n");
+        printf("3. See the Output Queue\n");
+        printf("4. Execute a Command\n");
+        printf("5. Print a Debug Statement\n");
+        printf("6. Print an Output Statement\n");
+        printf("7. Add a command to the queue\n");
+        printf("8. Add a Debug Statement to the queue\n");
+        printf("9. Add an Output Statement to the queue\n");
+        printf("10. Exit\n");
+        printf("Enter your choice: ");
+        if (scanf("%d", &choice) != 1) break;
+        getchar();
+
+        switch (choice) {
+        case 1:
+            printQueue(commandQ, cmdFront, cmdRear, "Command");
+            break;
+        case 2:
+            printQueue(debugQ, dbgFront, dbgRear, "Debug");
+            break;
+        case 3:
+            printQueue(outputQ, outFront, outRear, "Output");
+            break;
+        case 4:
+            dequeue(commandQ, &cmdFront, cmdRear, "Executing Command");
+            break;
+        case 5:
+            dequeue(debugQ, &dbgFront, dbgRear, "Debug");
+            break;
+        case 6:
+            dequeue(outputQ, &outFront, outRear, "Output");
+            break;
+        case 7:
+            printf("Enter command message: ");
+            fgets(msg, sizeof(msg), stdin);
+            msg[strcspn(msg, "\n")] = '\0';
+            enqueue(commandQ, &cmdRear, msg);
+            break;
+        case 8:
+            printf("Enter debug message: ");
+            fgets(msg, sizeof(msg), stdin);
+            msg[strcspn(msg, "\n")] = '\0';
+            enqueue(debugQ, &dbgRear, msg);
+            break;
+        case 9:
+            printf("Enter output message: ");
+            fgets(msg, sizeof(msg), stdin);
+            msg[strcspn(msg, "\n")] = '\0';
+            enqueue(outputQ, &outRear, msg);
+            break;
+        case 10:
+            return 0;
+        default:
+            printf("Invalid choice.\n");
+        }
+    }
+    return 0;
+}
